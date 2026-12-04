@@ -2912,11 +2912,49 @@ async function syncRealMetaAndChampions() {
 
     const data = await res.json();
 
-    // 1. Cập nhật danh sách tướng thật (khớp đúng TF 2 vàng và toàn bộ tướng bản hiện tại)
-    if (Array.isArray(data.champions) && data.champions.length > 0 && typeof CHAMPIONS !== "undefined") {
-      CHAMPIONS.length = 0;
-      CHAMPIONS.push(...data.champions);
+   /* =====================================================================
+   ĐỒNG BỘ 10 BÀI META THẬT TỪ RIOT API (GIỮ NGUYÊN BỘ TƯỚNG MÙA 19)
+===================================================================== */
+async function syncRealMetaAndChampions() {
+  const savedKey =
+    localStorage.getItem("TFT19_RIOT_API_KEY_V1") ||
+    document.querySelector("input[type='password'], #riotApiKey, #api-key-input")?.value?.trim() ||
+    "";
+
+  if (!savedKey) return;
+
+  try {
+    const res = await fetch("/api/sync-real-meta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apiKey: savedKey, region: "vn2" })
+    });
+    if (!res.ok) return;
+
+    const data = await res.json();
+
+    // Chỉ cập nhật 10 bài Meta thật từ Top Thách Đấu, tuyệt đối không đụng vào CHAMPIONS
+    if (Array.isArray(data.comps) && data.comps.length > 0 && typeof META_COMPS !== "undefined") {
+      META_COMPS.length = 0;
+      META_COMPS.push(...data.comps);
+      if (typeof DEFAULT_META_COMPS_SNAPSHOT !== "undefined") {
+        DEFAULT_META_COMPS_SNAPSHOT.length = 0;
+        DEFAULT_META_COMPS_SNAPSHOT.push(...JSON.parse(JSON.stringify(data.comps)));
+      }
+      if (typeof renderMeta === "function") renderMeta();
+      if (typeof renderMetaComps === "function") renderMetaComps();
     }
+
+    console.log(`[TFT MIND] Đã nạp ${data.comps?.length || 0} bài Meta thật từ Riot API.`);
+  } catch (err) {
+    console.warn("[TFT MIND] Lỗi đồng bộ Meta thật:", err.message);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(syncRealMetaAndChampions, 800);
+});
+
 
     // 2. Cập nhật 10 bài Meta thật từ Top Thách Đấu
     if (Array.isArray(data.comps) && data.comps.length > 0 && typeof META_COMPS !== "undefined") {
