@@ -1,0 +1,700 @@
+/* =====================================================================
+   TFT MIND 19 — STYLESHEET (style.css)
+   Khớp 100% với index.html:
+   1. Sàn đấu 4×7 tự co giãn vừa khít chiều ngang, không cuộn ngang.
+   2. Cột trái sticky cuộn dọc độc lập + 2 nút tab lớn [Tướng] & [Đồ].
+   3. Viền bậc tướng 1g–7g sắc nét + huy hiệu ổ khóa cho tướng bị khóa.
+   4. Bảng 5 thông số cơ bản & biểu đồ so sánh theo bậc Rank ở Check Acc.
+===================================================================== */
+
+:root {
+  --bg-deep: #060e1f;
+  --bg-panel: #0c182e;
+  --gold: #c89b3c;
+  --gold-light: #f0e6d2;
+  --cyan: #0ac8b9;
+  --purple: #a855f7;
+  --header-offset: 64px;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(circle at 12% 6%, rgba(10, 200, 185, 0.08), transparent 34%),
+    radial-gradient(circle at 88% 10%, rgba(200, 155, 60, 0.11), transparent 36%),
+    radial-gradient(circle at 50% 95%, rgba(59, 130, 246, 0.08), transparent 45%);
+  color: #e2e8f0;
+  min-height: 100vh;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050b16;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb {
+  background: #1e3357;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--gold);
+}
+
+.app-shell {
+  width: 100%;
+  max-width: 1920px;
+}
+
+.control-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: #0c182e;
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  border-radius: 0.5rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.hex-panel {
+  background: linear-gradient(180deg, rgba(13, 25, 48, 0.96) 0%, rgba(7, 16, 33, 0.98) 100%);
+  border: 1px solid rgba(200, 155, 60, 0.26);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(240, 230, 210, 0.06);
+}
+
+/* =====================================================================
+   BỐ CỤC 3 CỘT & THANH CUỘN DỌC ĐỘC LẬP CHO CỘT TRÁI / PHẢI
+===================================================================== */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+  align-items: start;
+}
+
+.left-sidebar-sticky,
+.right-sidebar-sticky {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.left-main-card,
+.right-panel-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Đảm bảo không ghi đè class .hidden của Tailwind */
+.left-tab-body:not(.hidden) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.left-scroll-area,
+.right-panel-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+  max-height: 540px;
+}
+
+/* Desktop: Cột trái & cột phải cố định theo viewport, cuộn độc lập với sàn đấu */
+@media (min-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 300px minmax(0, 1fr) 355px;
+  }
+
+  .left-sidebar-sticky,
+  .right-sidebar-sticky {
+    position: sticky;
+    top: var(--header-offset);
+    height: calc(100vh - var(--header-offset) - 12px);
+  }
+
+  .left-main-card,
+  .right-panel-card {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .left-scroll-area,
+  .right-panel-scroll {
+    flex: 1 1 auto;
+    max-height: none;
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .dashboard-grid {
+    grid-template-columns: 320px minmax(0, 1fr) 385px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .dashboard-grid {
+    grid-template-columns: 340px minmax(0, 1fr) 415px;
+  }
+}
+
+/* =====================================================================
+   2 NÚT TAB LỚN CỘT TRÁI: [🛡️ TƯỚNG] & [⚔️ ĐỒ]
+===================================================================== */
+.left-major-tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  background: linear-gradient(180deg, rgba(15, 29, 56, 0.92) 0%, rgba(9, 18, 36, 0.95) 100%);
+  color: #94a3b8;
+  border: 1.5px solid rgba(71, 85, 105, 0.65);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  user-select: none;
+}
+
+.left-major-tab:hover {
+  color: #f8fafc;
+  border-color: rgba(200, 155, 60, 0.65);
+  background: linear-gradient(180deg, rgba(22, 40, 74, 0.95) 0%, rgba(12, 24, 46, 0.98) 100%);
+}
+
+.left-major-tab.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28) 0%, rgba(200, 155, 60, 0.16) 55%, rgba(10, 200, 185, 0.18) 100%);
+  color: #fef08a;
+  border-color: #f59e0b;
+  box-shadow:
+    0 0 16px rgba(245, 158, 11, 0.28),
+    inset 0 1px 0 rgba(254, 240, 138, 0.35);
+}
+
+.left-major-tab.active::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: -1px;
+  height: 2.5px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #facc15, #0ac8b9);
+}
+
+/* =====================================================================
+   VIỀN BẬC TƯỚNG SẮC NÉT (1g TRẮNG, 2g LÁ, 3g DƯƠNG, 4g TÍM, 5g VÀNG, 7g CẦU VỒNG)
+===================================================================== */
+.tier-1 {
+  background: #f8fafc !important;
+  box-shadow: 0 0 8px rgba(248, 250, 252, 0.55);
+}
+.tier-2 {
+  background: #22c55e !important;
+  box-shadow: 0 0 9px rgba(34, 197, 94, 0.68);
+}
+.tier-3 {
+  background: #3b82f6 !important;
+  box-shadow: 0 0 10px rgba(59, 130, 246, 0.75);
+}
+.tier-4 {
+  background: linear-gradient(135deg, #e879f9 0%, #c026d3 50%, #9333ea 100%) !important;
+  box-shadow: 0 0 11px rgba(192, 38, 211, 0.82);
+}
+.tier-5 {
+  background: linear-gradient(135deg, #fef08a 0%, #facc15 45%, #f59e0b 85%, #d97706 100%) !important;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.9);
+}
+.tier-7 {
+  background: linear-gradient(135deg, #00f5ff, #ff00e5, #ffe600, #ffffff, #38bdf8, #c084fc, #00f5ff) !important;
+  background-size: 320% 320% !important;
+  animation: prismaticShimmer 2.2s linear infinite !important;
+  box-shadow: 0 0 16px rgba(56, 189, 248, 0.92), 0 0 24px rgba(232, 121, 249, 0.78) !important;
+}
+
+.hex-glow-1 { filter: drop-shadow(0 0 5px rgba(248, 250, 252, 0.65)); }
+.hex-glow-2 { filter: drop-shadow(0 0 6px rgba(34, 197, 94, 0.75)); }
+.hex-glow-3 { filter: drop-shadow(0 0 7px rgba(59, 130, 246, 0.82)); }
+.hex-glow-4 { filter: drop-shadow(0 0 8px rgba(192, 38, 211, 0.9)); }
+.hex-glow-5 { filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.95)); }
+.hex-glow-7 { animation: prismaticHexGlow 2.2s ease-in-out infinite; }
+
+@keyframes prismaticShimmer {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes prismaticHexGlow {
+  0%   { filter: drop-shadow(0 0 9px rgba(0, 245, 255, 0.95)) drop-shadow(0 0 15px rgba(255, 0, 229, 0.75)); }
+  50%  { filter: drop-shadow(0 0 12px rgba(255, 230, 0, 0.95)) drop-shadow(0 0 18px rgba(255, 255, 255, 0.88)); }
+  100% { filter: drop-shadow(0 0 9px rgba(0, 245, 255, 0.95)) drop-shadow(0 0 15px rgba(255, 0, 229, 0.75)); }
+}
+
+.cost-pill-1 { background: #f8fafc; color: #0f172a; }
+.cost-pill-2 { background: #22c55e; color: #052e16; }
+.cost-pill-3 { background: #3b82f6; color: #ffffff; }
+.cost-pill-4 { background: #c026d3; color: #ffffff; }
+.cost-pill-5 { background: linear-gradient(135deg, #fde047, #f59e0b); color: #1c1917; }
+.cost-pill-7 { background: linear-gradient(135deg, #00f5ff, #ff00e5, #ffe600); color: #090d16; }
+
+/* Biểu tượng Ổ Khóa trên tướng bị khóa (Kho tướng, Meta & Sàn đấu) */
+.champ-lock-badge {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: rgba(6, 14, 31, 0.92);
+  border: 1.5px solid #facc15;
+  color: #fde047;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.65);
+  z-index: 20;
+  transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+.champ-lock-badge:hover {
+  transform: scale(1.12);
+  background: #facc15;
+  color: #060e1f;
+}
+
+.pool-card.is-locked .locked-veil {
+  box-shadow: inset 0 0 0 1px rgba(250, 204, 21, 0.45);
+}
+
+/* =====================================================================
+   SÀN ĐẤU LỤC GIÁC 4×7 — KHÍT CHIỀU NGANG, KHÔNG CUỘN NGANG
+   Chiều rộng hàng lẻ = 7.5 * hex-w + 6.5 * hex-gap <= 100cqi
+===================================================================== */
+.board-stage-wrap {
+  container-type: inline-size;
+  width: 100%;
+  overflow: hidden;
+  padding: 4px 0;
+}
+
+.board-stage {
+  --hex-gap: clamp(3px, 0.72cqi, 8px);
+  --hex-w: clamp(36px, calc((100cqi - 6.5 * var(--hex-gap) - 10px) / 7.5), 112px);
+  --hex-h: calc(var(--hex-w) * 1.13);
+
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  gap: clamp(4px, 0.7cqi, 8px);
+  padding: 6px 2px 12px;
+  user-select: none;
+  overflow: visible;
+}
+
+.hex-row {
+  display: flex;
+  align-items: center;
+  gap: var(--hex-gap);
+}
+
+.hex-row.odd-row {
+  margin-left: calc((var(--hex-w) + var(--hex-gap)) / 2);
+}
+
+.hex-cell {
+  width: var(--hex-w);
+  height: var(--hex-h);
+  position: relative;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.14s ease;
+}
+
+.hex-cell:hover {
+  transform: scale(1.06);
+  z-index: 25;
+}
+
+.hex-frame {
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  padding: clamp(2.5px, 0.45cqi, 4.5px);
+  background: rgba(148, 163, 184, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hex-cell.front-row .hex-frame {
+  background: rgba(244, 63, 94, 0.26);
+}
+.hex-cell.back-row .hex-frame {
+  background: rgba(10, 200, 185, 0.26);
+}
+
+.hex-cell.drag-over .hex-frame {
+  background: #0ac8b9 !important;
+  filter: drop-shadow(0 0 12px rgba(10, 200, 185, 0.95));
+}
+
+.hex-cell.selected-hex {
+  transform: scale(1.06);
+  z-index: 22;
+}
+.hex-cell.selected-hex::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  border: 2px solid #ffffff;
+  pointer-events: none;
+}
+
+.hex-inner {
+  width: 100%;
+  height: 100%;
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  background: linear-gradient(165deg, #101f3a 0%, #071021 100%);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hex-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 20%;
+  display: block;
+}
+
+.hex-name-overlay {
+  position: absolute;
+  bottom: clamp(7px, 1.4cqi, 14px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: clamp(7px, 1.15cqi, 10.5px);
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 1px 3px #000, 0 0 6px #000;
+  background: linear-gradient(0deg, rgba(6, 12, 24, 0.92) 0%, rgba(6, 12, 24, 0) 100%);
+  padding: 5px 3px 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.hex-star-badge {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  font-size: clamp(8px, 1.2cqi, 11px);
+  line-height: 1;
+  letter-spacing: -1px;
+  padding: 2px 5px;
+  border-radius: 99px;
+  background: rgba(6, 12, 24, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+  white-space: nowrap;
+}
+.star-1 { color: #e2e8f0; }
+.star-2 { color: #38bdf8; text-shadow: 0 0 6px rgba(56, 189, 248, 0.9); }
+.star-3 { color: #facc15; text-shadow: 0 0 8px rgba(250, 204, 21, 0.95); }
+
+.hex-cost-mini {
+  position: absolute;
+  top: clamp(10px, 1.9cqi, 17px);
+  right: 3px;
+  z-index: 15;
+  font-size: clamp(7px, 1cqi, 9px);
+  font-weight: 900;
+  padding: 0.5px 3.5px;
+  border-radius: 4px;
+  line-height: 1.2;
+  pointer-events: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.hex-lock-badge {
+  position: absolute;
+  top: clamp(10px, 1.9cqi, 17px);
+  left: 3px;
+  z-index: 20;
+  width: clamp(14px, 2cqi, 18px);
+  height: clamp(14px, 2cqi, 18px);
+  font-size: clamp(7.5px, 1.05cqi, 9.5px);
+}
+
+.hex-items-row {
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 2px;
+  z-index: 18;
+  pointer-events: none;
+}
+
+.hex-item-img {
+  width: clamp(13px, 2.35cqi, 22px);
+  height: clamp(13px, 2.35cqi, 22px);
+  border-radius: 4px;
+  border: 1.5px solid #c89b3c;
+  background: #071021;
+  object-fit: cover;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+
+.hex-item-img.artifact-border {
+  border: 2px solid #f59e0b;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.95);
+}
+
+/* Fallback cho trình duyệt cũ không hỗ trợ container-type */
+@supports not (container-type: inline-size) {
+  .board-stage {
+    --hex-gap: 6px;
+    --hex-w: 74px;
+    --hex-h: 84px;
+  }
+  @media (max-width: 1380px) {
+    .board-stage { --hex-w: 62px; --hex-h: 70px; }
+  }
+  @media (max-width: 640px) {
+    .board-stage { --hex-gap: 3px; --hex-w: 44px; --hex-h: 50px; }
+  }
+}
+
+/* Bóng mờ Vẽ Form (Ghost Blueprint) */
+.hex-cell.ghost-hex .hex-frame {
+  padding: 2.5px;
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(34, 211, 238, 0.9) 0px,
+    rgba(34, 211, 238, 0.9) 5px,
+    rgba(7, 16, 33, 0.95) 5px,
+    rgba(7, 16, 33, 0.95) 10px
+  ) !important;
+  animation: ghostPulse 2s ease-in-out infinite;
+}
+.hex-cell.ghost-hex .hex-portrait {
+  opacity: 0.52;
+  filter: grayscale(65%) sepia(30%) hue-rotate(155deg) saturate(165%);
+}
+.ghost-tag {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 16;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  padding: 1px 5px;
+  border-radius: 99px;
+  background: rgba(6, 182, 212, 0.35);
+  border: 1px dashed #22d3ee;
+  color: #cffafe;
+  pointer-events: none;
+  white-space: nowrap;
+}
+@keyframes ghostPulse {
+  0%, 100% { filter: drop-shadow(0 0 3px rgba(34, 211, 238, 0.35)); }
+  50%      { filter: drop-shadow(0 0 9px rgba(34, 211, 238, 0.85)); }
+}
+
+/* =====================================================================
+   TỘC / HỆ BADGES
+===================================================================== */
+.trait-inactive  { background: rgba(15, 23, 42, 0.65); border-color: rgba(71, 85, 105, 0.45); color: #94a3b8; }
+.trait-bronze    { background: linear-gradient(135deg, rgba(180, 83, 9, 0.32), rgba(120, 53, 15, 0.25)); border-color: #cd7f32; color: #fde68a; }
+.trait-silver    { background: linear-gradient(135deg, rgba(148, 163, 184, 0.3), rgba(71, 85, 105, 0.28)); border-color: #cbd5e1; color: #f8fafc; }
+.trait-gold      { background: linear-gradient(135deg, rgba(200, 155, 60, 0.38), rgba(146, 64, 14, 0.28)); border-color: #facc15; color: #fef08a; box-shadow: 0 0 10px rgba(234, 179, 8, 0.2); }
+.trait-prismatic { background: linear-gradient(135deg, rgba(168, 85, 247, 0.38), rgba(10, 200, 185, 0.32), rgba(234, 179, 8, 0.32)); border-color: #e879f9; color: #ffffff; box-shadow: 0 0 14px rgba(168, 85, 247, 0.35); }
+
+/* =====================================================================
+   LÕI CÔNG NGHỆ 2-1 & LỌC RANK META
+===================================================================== */
+.aug-tier-pill,
+.rank-pill {
+  padding: 0.22rem 0.5rem;
+  border-radius: 0.45rem;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(15, 23, 42, 0.85);
+  color: #94a3b8;
+  border: 1px solid rgba(51, 65, 85, 0.85);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.aug-tier-pill:hover,
+.rank-pill:hover {
+  color: #f8fafc;
+  border-color: rgba(200, 155, 60, 0.65);
+}
+
+.aug-tier-pill.active {
+  background: rgba(168, 85, 247, 0.26);
+  color: #f3e8ff;
+  border-color: #c084fc;
+}
+
+.rank-pill.active {
+  background: rgba(245, 158, 11, 0.24);
+  color: #fef08a;
+  border-color: #f59e0b;
+}
+
+.aug-badge {
+  font-size: 9.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.4rem;
+  flex-shrink: 0;
+  letter-spacing: 0.4px;
+}
+.aug-silver {
+  background: rgba(148, 163, 184, 0.22);
+  color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+.aug-gold {
+  background: rgba(245, 158, 11, 0.22);
+  color: #fde047;
+  border: 1px solid #facc15;
+}
+.aug-prismatic {
+  background: linear-gradient(135deg, rgba(0, 245, 255, 0.25), rgba(255, 0, 229, 0.28), rgba(255, 230, 0, 0.22));
+  color: #ffffff;
+  border: 1px solid #e879f9;
+  box-shadow: 0 0 10px rgba(232, 121, 249, 0.35);
+}
+
+/* =====================================================================
+   CẬP NHẬT META (JSON) DROPZONE
+===================================================================== */
+.meta-dropzone {
+  background: rgba(6, 14, 31, 0.85);
+  border: 1.5px dashed rgba(10, 200, 185, 0.45);
+  transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+.meta-dropzone:hover,
+.meta-dropzone.drag-active {
+  border-color: #facc15;
+  background: rgba(200, 155, 60, 0.1);
+}
+
+/* =====================================================================
+   TAB CHECK ACC — BẢNG 5 THÔNG SỐ CƠ BẢN CHIA THEO BẬC RANK
+===================================================================== */
+.acc-stats-table th {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #94a3b8;
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.95);
+  background: rgba(8, 18, 38, 0.85);
+}
+
+.acc-stats-table td {
+  padding: 0.55rem 0.65rem;
+  border-bottom: 1px solid rgba(30, 41, 59, 0.65);
+  vertical-align: middle;
+}
+
+.acc-stats-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.acc-stats-table tbody tr:hover {
+  background: rgba(15, 29, 56, 0.6);
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #e2e8f0;
+  margin-bottom: 0.28rem;
+}
+
+.stat-bar-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 99px;
+  background: #0f172a;
+  overflow: hidden;
+  border: 1px solid rgba(51, 65, 85, 0.45);
+}
+
+.stat-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.35s ease;
+}
+
+.stat-value {
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.stat-rating {
+  text-align: right;
+  font-size: 10px;
+  font-weight: 800;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+#btnCheckAcc:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* =====================================================================
+   TOAST ANIMATION
+===================================================================== */
+.toast-anim {
+  animation: toastIn 0.22s ease forwards;
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

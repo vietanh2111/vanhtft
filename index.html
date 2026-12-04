@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TFT MIND 19 — Sàn Đấu Mô Phỏng &amp; Cố Vấn Meta Mùa 19</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ==================== TOP BAR ==================== -->
+  <header class="app-header sticky top-0 z-40 border-b border-amber-500/30 bg-[#060e1f]/95 backdrop-blur-md">
+    <div class="app-shell mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-lg tier-7 p-[2.5px] flex-shrink-0">
+          <div class="w-full h-full bg-[#060e1f] rounded-[5px] flex items-center justify-center font-black text-amber-300 text-sm">19</div>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-black tracking-wide text-[#f0e6d2]">TFT MIND 19</h1>
+            <span id="metaVersionTag" class="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">Best TFT • 19.1b</span>
+            <span id="cdnStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Riot CDN
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden xl:block truncate">Nhạc Hội Muôn Màu • Sàn 4×7, Lõi 2-1, Top 3 Bộ Đồ TLT, Tạo Tác +2 Đồ &amp; Check Acc Riot API</p>
+        </div>
+      </div>
+
+      <!-- Thông số mặc định: Vòng 2-1, Cấp 3, 5 vàng -->
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <div class="control-chip">
+          <span class="text-slate-400">Vòng</span>
+          <select id="inputStage" class="bg-transparent text-amber-300 font-bold focus:outline-none cursor-pointer">
+            <option value="2-1" selected>2-1</option>
+            <option value="2-5">2-5</option>
+            <option value="3-2">3-2</option>
+            <option value="3-5">3-5</option>
+            <option value="4-1">4-1</option>
+            <option value="4-2">4-2</option>
+            <option value="4-5">4-5</option>
+            <option value="5-1">5-1</option>
+            <option value="5-5">5-5</option>
+            <option value="6-1">6-1</option>
+          </select>
+        </div>
+
+        <div class="control-chip">
+          <span class="text-slate-400">Cấp</span>
+          <select id="inputLevel" class="bg-transparent text-cyan-300 font-bold focus:outline-none cursor-pointer">
+            <option value="3" selected>3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+            <option value="10">10</option>
+          </select>
+        </div>
+
+        <div class="control-chip">
+          <span class="text-rose-400 font-bold">HP</span>
+          <input id="inputHP" type="number" min="1" max="100" value="100" class="w-10 bg-transparent text-rose-300 font-bold focus:outline-none text-center" />
+        </div>
+
+        <div class="control-chip">
+          <span class="text-amber-400 font-bold">Vàng</span>
+          <input id="inputGold" type="number" min="0" max="200" value="5" class="w-10 bg-transparent text-amber-300 font-bold focus:outline-none text-center" />
+        </div>
+
+        <div class="control-chip">
+          <span class="text-slate-400">Tranh</span>
+          <select id="inputContested" class="bg-transparent text-orange-300 font-bold focus:outline-none cursor-pointer">
+            <option value="0" selected>0 nhà</option>
+            <option value="1">1 nhà</option>
+            <option value="2">2+ nhà</option>
+          </select>
+        </div>
+
+        <button id="btnUpdateMetaJson" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/45 hover:bg-amber-500/25 transition">
+          📥 Cập nhật Meta (JSON)
+        </button>
+
+        <button id="btnSampleState" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 transition">
+          ⚡ Thế trận mẫu
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 3-COLUMN DASHBOARD ==================== -->
+  <main class="app-shell dashboard-grid mx-auto p-3">
+
+    <!-- ==================== LEFT SIDEBAR: 2 TAB LỚN [TƯỚNG] & [ĐỒ] ==================== -->
+    <aside class="left-sidebar-sticky order-2 lg:order-1">
+      <section class="hex-panel left-main-card rounded-xl p-3">
+        <!-- 2 Nút Tab Lớn Trên Cùng -->
+        <div class="grid grid-cols-2 gap-1.5 mb-3 flex-shrink-0">
+          <button id="leftTabChamps" type="button" class="left-major-tab active py-2.5 px-2 rounded-xl text-xs font-black tracking-wide transition">
+            🛡️ Tướng
+          </button>
+          <button id="leftTabItems" type="button" class="left-major-tab py-2.5 px-2 rounded-xl text-xs font-black tracking-wide transition">
+            ⚔️ Đồ
+          </button>
+        </div>
+
+        <!-- TAB 1: KHO TƯỚNG MÙA 19 (Xếp thẳng sang sàn 4x7 bên cạnh) -->
+        <div id="leftPanelChamps" class="left-tab-body">
+          <div class="space-y-2 pb-2.5 mb-2.5 border-b border-slate-700/70 flex-shrink-0">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Kho Tướng Mùa 19</h2>
+              <span class="text-[10px] text-slate-400">🔒 Chuột phải xem mở khóa</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="champSearch" type="text" placeholder="Tìm tướng..." class="px-2.5 py-1.5 rounded-lg bg-[#060e1f] border border-slate-700 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none" />
+              <select id="traitFilter" class="px-2 py-1.5 rounded-lg bg-[#060e1f] border border-slate-700 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none">
+                <option value="all">Tất cả Tộc/Hệ</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-1" id="costPills">
+              <button type="button" data-cost="all" class="cost-pill px-2 py-1 rounded text-[10.5px] font-bold bg-amber-500 text-slate-950 ring-2 ring-amber-300">Tất cả</button>
+              <button type="button" data-cost="1" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold bg-slate-200 text-slate-900">1g</button>
+              <button type="button" data-cost="2" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/50">2g</button>
+              <button type="button" data-cost="3" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold bg-blue-500/20 text-blue-300 border border-blue-500/50">3g</button>
+              <button type="button" data-cost="4" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/50">4g</button>
+              <button type="button" data-cost="5" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50">5g</button>
+              <button type="button" data-cost="7" class="cost-pill px-1.5 py-1 rounded text-[10.5px] font-bold tier-7 text-slate-950">7g</button>
+            </div>
+          </div>
+
+          <div class="left-scroll-area">
+            <div id="champPoolGrid" class="grid grid-cols-3 gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- TAB 2: TÚI MẢNH ĐỒ, ĐỒ GHÉP NGAY, ĐỒ HOÀN CHỈNH & TẠO TÁC -->
+        <div id="leftPanelItems" class="left-tab-body hidden">
+          <div class="flex items-center justify-between mb-2 flex-shrink-0">
+            <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-400">Kho Trang Bị &amp; Tạo Tác</h2>
+            <button id="btnClearBag" type="button" class="text-[11px] text-slate-400 hover:text-rose-400 transition">Xóa túi</button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1 mb-2.5 flex-shrink-0">
+            <button id="tabBagMode" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/50">🧩 Mảnh (8)</button>
+            <button id="tabAllItemsMode" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold bg-slate-800/80 text-slate-400 border border-slate-700 hover:text-slate-200">⚔️ Đồ (36)</button>
+            <button id="tabArtifactMode" type="button" class="py-1.5 rounded-lg text-[10.5px] font-bold bg-slate-800/80 text-orange-300 border border-slate-700 hover:border-orange-400">⚡ Tạo Tác</button>
+          </div>
+
+          <div id="itemColumnScroll" class="left-scroll-area">
+            <!-- Panel A: 8 Mảnh Đồ & Đồ Ghép Ngay -->
+            <div id="bagModePanel">
+              <div class="text-[10px] text-slate-400 mb-2">Trái: +1 mảnh • Phải: -1 mảnh • Nút ⓘ xem thông số</div>
+              <div id="componentGrid" class="grid grid-cols-4 gap-2 mb-3"></div>
+              <div class="border-t border-slate-700/70 pt-2.5">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[11px] font-bold text-cyan-300 uppercase">Có Thể Ghép Ngay</span>
+                  <span id="craftableCount" class="text-[10px] text-slate-400">0 món</span>
+                </div>
+                <div id="craftableList" class="flex flex-col gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Panel B: 36 Đồ Hoàn Chỉnh -->
+            <div id="allItemsPanel" class="hidden">
+              <div class="sticky top-0 z-10 bg-[#091429] pb-2">
+                <input id="itemSearchInput" type="text" placeholder="Tìm trang bị..." class="w-full px-2.5 py-1.5 mb-1.5 rounded-lg bg-[#060e1f] border border-slate-700 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none" />
+                <div class="text-[10px] text-cyan-300">Click xem thông số &amp; lắp đồ • Kéo thả thẳng vào tướng</div>
+              </div>
+              <div id="allCompletedItemsGrid" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+
+            <!-- Panel C: 14 Tạo Tác -->
+            <div id="artifactPanel" class="hidden">
+              <div class="text-[10px] text-orange-300 mb-2">Chọn Tạo Tác xem <strong>Thông số + Top Tướng &amp; 2 Đồ Đi Cùng</strong></div>
+              <div id="artifactGrid" class="grid grid-cols-4 gap-1.5 mb-3"></div>
+
+              <div id="artifactHoldersBox" class="rounded-xl bg-[#060e1f] border border-orange-500/45 p-2.5">
+                <div class="flex items-start gap-2.5 mb-2 pb-2 border-b border-slate-800">
+                  <img id="artSelImg" src="" alt="" class="w-10 h-10 rounded-lg border-2 border-amber-400 object-cover flex-shrink-0 cursor-pointer" title="Click xem chi tiết Tạo Tác" />
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center justify-between gap-1">
+                      <div id="artSelName" class="text-xs font-black text-amber-300 truncate"></div>
+                      <button id="artSelInfoBtn" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/20 flex-shrink-0">ⓘ Thông số</button>
+                    </div>
+                    <div id="artSelStats" class="text-[10px] font-bold text-cyan-300 mt-0.5"></div>
+                    <div id="artSelDesc" class="text-[10px] text-slate-400 leading-tight mt-0.5"></div>
+                  </div>
+                </div>
+                <div class="text-[10px] font-extrabold uppercase text-amber-400 mb-1.5">🏆 Top Tướng Lắp Mạnh Nhất + 2 Đồ Đi Cùng</div>
+                <div id="artHoldersList" class="flex flex-col gap-2"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ==================== CENTER STAGE: LÕI 2-1, SÀN ĐẤU 4×7 & TỘC/HỆ ==================== -->
+    <section class="center-stage flex flex-col gap-3 order-1 lg:order-2 min-w-0">
+
+      <!-- 1. Gợi ý & Chọn Lõi Công Nghệ 2-1 -->
+      <div id="augment21Section" class="hex-panel rounded-xl p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-purple-500/20 text-purple-200 border border-purple-400/45">✨ Vòng 2-1</span>
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Lõi Công Nghệ Đầu Trận</h2>
+          </div>
+
+          <div id="augTierQuickFilter" class="flex items-center gap-1">
+            <button type="button" data-aug-tier="all" class="aug-tier-pill active">Tất cả</button>
+            <button type="button" data-aug-tier="silver" class="aug-tier-pill">Bạc</button>
+            <button type="button" data-aug-tier="gold" class="aug-tier-pill">Vàng</button>
+            <button type="button" data-aug-tier="prismatic" class="aug-tier-pill">Kim Cương</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="augment21Select" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg bg-[#060e1f] border border-slate-700 text-xs font-semibold text-slate-100 focus:border-amber-400 focus:outline-none">
+            <option value="">-- Chưa chọn Lõi Công Nghệ 2-1 --</option>
+          </select>
+          <button id="btnOpenAugmentModal" type="button" class="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-purple-500/20 text-purple-200 border border-purple-400/45 hover:bg-purple-500/30 transition">
+            🔮 Chọn Lõi Trực Quan
+          </button>
+          <button id="btnClearAugment21" type="button" class="hidden px-2 py-1.5 rounded-lg text-[11px] font-bold bg-slate-800 text-slate-300 hover:text-rose-300 border border-slate-700 transition">
+            ✕ Gỡ Lõi
+          </button>
+        </div>
+
+        <div id="augment21Summary" class="hidden mt-2.5 p-2.5 rounded-lg bg-[#060e1f] border border-purple-500/40 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="augSelTierBadge" class="aug-badge aug-gold">VÀNG</span>
+            <div class="min-w-0">
+              <div id="augSelName" class="text-xs font-black text-[#f0e6d2] truncate"></div>
+              <p id="augSelEffect" class="text-[11px] text-slate-300 leading-snug"></p>
+            </div>
+          </div>
+          <span id="augSelHint" class="text-[10.5px] font-bold px-2 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35"></span>
+        </div>
+      </div>
+
+      <!-- 2. Sàn Đấu Lục Giác 4×7 (Khít khung, không cuộn ngang) -->
+      <div class="hex-panel rounded-xl p-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2">
+            <h2 class="text-xs sm:text-sm font-black uppercase tracking-wider text-[#f0e6d2]">Sàn Đấu Lục Giác 4×7</h2>
+            <span id="unitCapBadge" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-800 border border-amber-500/40 text-amber-300">0 / 3 tướng</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button id="btnAutoPosition" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/40 hover:bg-indigo-500/35 transition">⚡ Tối Ưu Vị Trí</button>
+            <button id="btnDisableGhost" type="button" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/40 hover:bg-cyan-500/35 transition">👁️ Tắt Vẽ Form</button>
+            <button id="btnClearBoard" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35 hover:bg-rose-500/30 transition">🧹 Xóa Sàn</button>
+          </div>
+        </div>
+
+        <div id="ghostBanner" class="hidden mb-2 px-3 py-1.5 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-cyan-100">Đang Vẽ Form (Bóng mờ): <strong id="ghostTitle" class="text-amber-300"></strong></span>
+          <span class="text-[11px] text-cyan-200/80">Click ô có nhãn BÓNG để đặt nhanh tướng thật</span>
+        </div>
+
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider px-1 mb-1">
+          <span class="text-rose-400/90">▲ Hàng 1–2: Tiền Tuyến (Tank / Đấu Sĩ)</span>
+          <span class="text-cyan-400/90">▼ Hàng 3–4: Hậu Tuyến (Carry / Hỗ Trợ)</span>
+        </div>
+
+        <div class="board-stage-wrap">
+          <div id="hexBoard" class="board-stage"></div>
+        </div>
+
+        <!-- Bảng Soi Tướng & Top 3 Bộ Đồ TLT -->
+        <div id="champInspector" class="hidden mt-3 p-3 rounded-xl bg-[#060e1f] border border-amber-500/50 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2.5 pb-2.5 border-b border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <div id="inspPortraitWrap" class="w-12 h-12 rounded-lg p-[2.5px] flex-shrink-0">
+                <img id="inspPortrait" src="" alt="" class="w-full h-full rounded-[5px] object-cover bg-slate-900" />
+              </div>
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <strong id="inspName" class="text-sm font-black text-[#f0e6d2]"></strong>
+                  <span id="inspCostBadge" class="text-[10px] font-black px-1.5 py-0.5 rounded"></span>
+                  <span id="inspTraits" class="text-[11px] text-slate-400"></span>
+                </div>
+                <div id="inspStarRow" class="flex items-center gap-1.5 mt-1">
+                  <span class="text-[11px] text-slate-400">Sao:</span>
+                  <button type="button" data-star="1" class="insp-star px-2 py-0.5 rounded text-[11px] font-bold border">1★</button>
+                  <button type="button" data-star="2" class="insp-star px-2 py-0.5 rounded text-[11px] font-bold border">2★</button>
+                  <button type="button" data-star="3" class="insp-star px-2 py-0.5 rounded text-[11px] font-bold border">3★</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div id="inspEquippedItems" class="flex items-center gap-1.5"></div>
+              <button id="inspQuickBis" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/45 hover:bg-amber-500/35 transition">Lắp BiS #1</button>
+              <button id="inspRemove" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/35 transition">Gỡ tướng</button>
+            </div>
+          </div>
+
+          <div class="mt-2.5">
+            <div class="flex items-center justify-between mb-1.5">
+              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                🏆 Top 3 Bộ 3 Trang Bị TLT Cao Nhất — <span id="inspTrioChampName" class="text-cyan-300"></span>
+              </h3>
+              <span class="text-[10px] text-slate-400">Click icon đồ xem thông số</span>
+            </div>
+            <div id="inspTrioList" class="flex flex-col gap-1.5 mb-3"></div>
+
+            <div class="flex items-center justify-between mb-1.5 pt-2 border-t border-slate-800/90">
+              <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">
+                📊 Xếp Hạng Trang Bị Đơn Lẻ TLT Cao Nhất
+              </h3>
+              <span class="text-[10px] text-slate-400">Click để lắp • Bấm ⓘ xem thông số</span>
+            </div>
+            <div id="inspBestItemsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
+          </div>
+        </div>
+
+        <p class="text-[11px] text-slate-400 text-center mt-2">
+          Kéo thả hoặc click tướng ở cột trái sang sàn • Chuột phải trên sàn để gỡ nhanh • Click tướng (hoặc 🔍) xem <strong>Top 3 Bộ Đồ TLT</strong>.
+        </p>
+      </div>
+
+      <!-- 3. Thanh Tộc / Hệ Đang Kích Hoạt (gọn dưới sàn đấu) -->
+      <div class="hex-panel rounded-xl p-3">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Tộc / Hệ Đang Kích Hoạt</h2>
+          <span id="activeTraitsCount" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-cyan-500/30">0 kích hoạt</span>
+        </div>
+        <div id="synergyList" class="flex flex-wrap gap-1.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT SIDEBAR: 4 TABS (META / DEFF / CỐ VẤN / CHECK ACC) ==================== -->
+    <aside class="right-sidebar-sticky order-3">
+      <section class="hex-panel right-panel-card rounded-xl p-3">
+        <div class="grid grid-cols-4 gap-1 mb-3 flex-shrink-0">
+          <button id="rTabMeta" type="button" class="r-tab-btn py-2 px-1 rounded-lg text-[10.5px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/55 transition">🔥 Meta</button>
+          <button id="rTabDeff" type="button" class="r-tab-btn py-2 px-1 rounded-lg text-[10.5px] font-extrabold bg-slate-800/80 text-emerald-300 border border-slate-700 hover:border-emerald-400 transition">🛡️ Deff</button>
+          <button id="rTabAdvisor" type="button" class="r-tab-btn py-2 px-1 rounded-lg text-[10.5px] font-extrabold bg-slate-800/80 text-cyan-300 border border-slate-700 hover:border-cyan-400 transition">🧠 Cố Vấn</button>
+          <button id="rTabCheckAcc" type="button" class="r-tab-btn py-2 px-1 rounded-lg text-[10.5px] font-extrabold bg-slate-800/80 text-purple-300 border border-slate-700 hover:border-purple-400 transition">🔍 Check Acc</button>
+        </div>
+
+        <div class="right-panel-scroll">
+          <!-- TAB 1: META + LỌC RANK + CẬP NHẬT JSON -->
+          <div id="rPanelMeta">
+            <div class="mb-2.5 p-2 rounded-lg bg-[#060e1f] border border-slate-700/80">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">🏅 Lọc Bài Meta Theo Bậc Rank</span>
+                <button id="btnMetaJsonQuick" type="button" class="text-[10px] font-bold text-cyan-300 hover:text-amber-300 transition">📥 Nạp JSON</button>
+              </div>
+              <div id="metaRankFilter" class="flex flex-wrap gap-1">
+                <button type="button" data-rank="all" class="rank-pill active">Tất cả</button>
+                <button type="button" data-rank="platinum" class="rank-pill">Vàng - BK</button>
+                <button type="button" data-rank="diamond" class="rank-pill">LB - KC</button>
+                <button type="button" data-rank="master" class="rank-pill">Cao Thủ</button>
+                <button type="button" data-rank="challenger" class="rank-pill">ĐCT - TĐ</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <span id="metaRankLabel" class="text-[11px] font-bold text-slate-300">Xếp hạng Meta • Tất cả</span>
+              <span id="metaUpdatedAt" class="text-[10px] text-cyan-300 font-semibold">Patch 19.1b</span>
+            </div>
+            <div id="metaCompList" class="flex flex-col gap-2.5"></div>
+          </div>
+
+          <!-- TAB 2: DEFF LV 1-5 -->
+          <div id="rPanelDeff" class="hidden">
+            <div class="mb-2.5 p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/35 text-[11px] text-emerald-200 leading-snug">
+              🛡️ <strong>6 Form Deff Giữ Máu / Chuỗi Thắng Mùa 19</strong>: Chia rõ từng mốc <strong>Cấp 3 → Cấp 4 → Cấp 5</strong>, tướng cầm đồ hộ &amp; hướng xoay Late Game.
+            </div>
+            <div id="deffCompList" class="flex flex-col gap-3"></div>
+          </div>
+
+          <!-- TAB 3: CỐ VẤN & MÁY TÍNH ROLL -->
+          <div id="rPanelAdvisor" class="hidden">
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-xs font-extrabold uppercase tracking-wider text-amber-400">Cố Vấn Chiến Thuật</h2>
+              <span id="advisorTargetTag" class="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/35 truncate max-w-[175px]"></span>
+            </div>
+
+            <div id="advisorBanner" class="rounded-xl p-3 mb-2.5 border">
+              <div id="advisorVerdict" class="text-xs sm:text-sm font-black uppercase tracking-wide mb-1"></div>
+              <p id="advisorSub" class="text-[11px] opacity-90"></p>
+            </div>
+
+            <ul id="advisorBullets" class="space-y-1.5 text-xs text-slate-200 leading-relaxed mb-4"></ul>
+
+            <div class="border-t border-slate-700/80 pt-3">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-300">Máy Tính Xác Suất Roll (DP 5 ô)</h3>
+                <span id="rollShopOddsText" class="text-[10px] text-slate-400"></span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5 mb-2 text-xs">
+                <div class="bg-[#060e1f] border border-slate-700 rounded-lg px-2 py-1">
+                  <label for="rollTier" class="block text-[9px] text-slate-400">Bậc tướng</label>
+                  <select id="rollTier" class="w-full bg-transparent text-amber-300 font-bold focus:outline-none">
+                    <option value="1" selected>1 Vàng</option>
+                    <option value="2">2 Vàng</option>
+                    <option value="3">3 Vàng</option>
+                    <option value="4">4 Vàng</option>
+                    <option value="5">5 Vàng</option>
+                  </select>
+                </div>
+                <div class="bg-[#060e1f] border border-slate-700 rounded-lg px-2 py-1">
+                  <label for="rollNeeded" class="block text-[9px] text-slate-400">Cần thêm</label>
+                  <input id="rollNeeded" type="number" min="1" max="9" value="2" class="w-full bg-transparent text-cyan-300 font-bold focus:outline-none" />
+                </div>
+                <div class="bg-[#060e1f] border border-slate-700 rounded-lg px-2 py-1">
+                  <label for="rollTaken" class="block text-[9px] text-slate-400">Đã bị lấy</label>
+                  <input id="rollTaken" type="number" min="0" max="29" value="0" class="w-full bg-transparent text-rose-300 font-bold focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="rounded-lg bg-[#060e1f] border border-slate-700/90 p-3 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-[10px] text-slate-400">Xác suất ra đủ (<span id="rollGoldUsed">5</span>v = <span id="rollCountText">2</span> lượt)</div>
+                  <div id="rollProbResult" class="text-2xl font-black text-cyan-300">--%</div>
+                </div>
+                <div class="text-right">
+                  <div class="text-[10px] text-slate-400">Vàng trung bình</div>
+                  <div id="rollExpectedGold" class="text-sm font-extrabold text-amber-300">-- vàng</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 4: CHECK ACC (BACKEND RIOT API THẬT - KHÔNG MOCK DATA) -->
+          <div id="rPanelCheckAcc" class="hidden space-y-3">
+            <form id="checkAccForm" class="p-3 rounded-xl bg-[#060e1f] border border-purple-500/40 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-xs font-extrabold uppercase tracking-wider text-purple-300">🔍 Check Acc (Riot API)</h2>
+                <select id="accRegion" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10.5px] font-bold text-cyan-300 focus:outline-none">
+                  <option value="VN2" selected>VN2</option>
+                  <option value="KR">KR</option>
+                  <option value="NA1">NA1</option>
+                  <option value="SG2">SG2</option>
+                  <option value="TW2">TW2</option>
+                  <option value="EUW1">EUW1</option>
+                </select>
+              </div>
+
+              <!-- Ô nhập Riot API Key (lưu vào localStorage) -->
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="accApiKey" class="text-[10px] font-bold uppercase text-amber-300">🔑 Riot API Key</label>
+                  <button id="btnClearApiKey" type="button" class="text-[10px] text-slate-400 hover:text-rose-400 transition">Xóa key</button>
+                </div>
+                <div class="flex items-center gap-1">
+                  <input id="accApiKey" type="password" autocomplete="off" placeholder="RGAPI-xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-[#0c182e] border border-slate-700 text-xs font-mono text-amber-200 focus:border-amber-400 focus:outline-none" />
+                  <button id="btnToggleApiKey" type="button" class="px-2 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs text-slate-300 hover:text-white transition" title="Hiện / ẩn API Key">👁️</button>
+                </div>
+              </div>
+
+              <!-- Ô nhập Tên Riot ID & #Tag -->
+              <div class="grid grid-cols-[minmax(0,1fr)_96px] gap-1.5">
+                <input id="accGameName" type="text" placeholder="Tên Riot ID" class="px-2.5 py-1.5 rounded-lg bg-[#0c182e] border border-slate-700 text-xs text-slate-100 focus:border-purple-400 focus:outline-none" />
+                <div class="flex items-center px-2 py-1.5 rounded-lg bg-[#0c182e] border border-slate-700 focus-within:border-purple-400">
+                  <span class="text-xs font-black text-amber-400 mr-0.5">#</span>
+                  <input id="accTagLine" type="text" placeholder="VN2" class="w-full bg-transparent text-xs font-bold text-amber-200 focus:outline-none uppercase" />
+                </div>
+              </div>
+
+              <button id="btnCheckAcc" type="submit" class="w-full py-2 rounded-lg text-xs font-extrabold bg-purple-500/25 text-purple-100 border border-purple-400/60 hover:bg-purple-500/40 transition">
+                🔍 Tra cứu từ Backend (localhost:3000)
+              </button>
+
+              <div id="accRecentList" class="flex flex-wrap gap-1"></div>
+            </form>
+
+            <!-- Thông báo trạng thái / lỗi kết nối Backend -->
+            <div id="accErrorBox" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/45 text-[11px] text-rose-200 leading-snug"></div>
+
+            <!-- Thẻ Hồ Sơ Người Chơi -->
+            <div id="accProfileCard" class="p-3 rounded-xl bg-[#060e1f] border border-slate-700/85">
+              <div class="flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div id="accAvatar" class="w-11 h-11 rounded-xl tier-5 p-[2px] flex-shrink-0">
+                    <div class="w-full h-full rounded-[9px] bg-[#081226] flex items-center justify-center font-black text-amber-300 text-sm">?</div>
+                  </div>
+                  <div class="min-w-0">
+                    <div id="accDisplayName" class="text-xs sm:text-sm font-black text-[#f0e6d2] truncate">Chưa tra cứu tài khoản</div>
+                    <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                      <span id="accRankTier" class="text-[10.5px] font-extrabold text-amber-300">--</span>
+                      <span id="accRankLP" class="text-[10px] font-bold text-cyan-300"></span>
+                    </div>
+                  </div>
+                </div>
+                <span id="accServerBadge" class="text-[10px] font-black px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700 flex-shrink-0">VN2</span>
+              </div>
+              <div id="accStatusNote" class="text-[10px] text-slate-400 mt-2">
+                Chạy <code>node server.js</code> tại cổng <code>3000</code> và nhập Riot API Key để tra cứu dữ liệu thật.
+              </div>
+            </div>
+
+            <!-- Bảng 5 Thông Số Cơ Bản (Chia so sánh theo Bậc Rank) -->
+            <div class="rounded-xl bg-[#060e1f] border border-slate-700/85 overflow-hidden">
+              <div class="px-3 py-2 bg-[#0a162b] border-b border-slate-800 space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">📊 Bảng 5 Thông Số Cơ Bản</h3>
+                  <span id="accSourceBadge" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">Riot API</span>
+                </div>
+                <div id="accRankComparePills" class="flex flex-wrap gap-1">
+                  <button type="button" data-acc-rank="platinum" class="rank-pill">Vàng - BK</button>
+                  <button type="button" data-acc-rank="diamond" class="rank-pill active">LB - KC</button>
+                  <button type="button" data-acc-rank="master" class="rank-pill">Cao Thủ</button>
+                  <button type="button" data-acc-rank="challenger" class="rank-pill">ĐCT - TĐ</button>
+                </div>
+              </div>
+
+              <table id="accFiveStatsTable" class="acc-stats-table w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    <th>Chỉ số</th>
+                    <th class="text-right">Giá trị</th>
+                    <th class="text-right">So với Rank</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>
+                      <div class="stat-label">1. Hạng Trung Bình</div>
+                      <div class="stat-bar-track"><div id="barAvgPlace" class="stat-bar-fill bg-cyan-400" style="width:0%"></div></div>
+                    </td>
+                    <td id="statAvgPlace" class="stat-value text-cyan-300">--</td>
+                    <td id="rateAvgPlace" class="stat-rating">--</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div class="stat-label">2. Tỉ Lệ Top 4</div>
+                      <div class="stat-bar-track"><div id="barTop4Rate" class="stat-bar-fill bg-emerald-400" style="width:0%"></div></div>
+                    </td>
+                    <td id="statTop4Rate" class="stat-value text-emerald-300">--%</td>
+                    <td id="rateTop4Rate" class="stat-rating">--</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div class="stat-label">3. Tỉ Lệ Top 1</div>
+                      <div class="stat-bar-track"><div id="barTop1Rate" class="stat-bar-fill bg-amber-400" style="width:0%"></div></div>
+                    </td>
+                    <td id="statTop1Rate" class="stat-value text-amber-300">--%</td>
+                    <td id="rateTop1Rate" class="stat-rating">--</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div class="stat-label">4. Tổng Số Trận</div>
+                      <div class="stat-bar-track"><div id="barTotalGames" class="stat-bar-fill bg-indigo-400" style="width:0%"></div></div>
+                    </td>
+                    <td id="statTotalGames" class="stat-value text-indigo-300">--</td>
+                    <td id="rateTotalGames" class="stat-rating">--</td>
+                  </tr>
+                  <tr>
+                    <td>
+                      <div class="stat-label">5. Phong Độ 20 Trận</div>
+                      <div class="stat-bar-track"><div id="barRecentForm" class="stat-bar-fill bg-purple-400" style="width:0%"></div></div>
+                    </td>
+                    <td id="statRecentForm" class="stat-value text-purple-300">--</td>
+                    <td id="rateRecentForm" class="stat-rating">--</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Biểu đồ & Chuỗi trận gần nhất -->
+            <div id="accChartSection" class="rounded-xl bg-[#060e1f] border border-purple-500/35 p-3 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="text-[11px] font-extrabold uppercase tracking-wider text-purple-300">🕸️ Biểu Đồ 5 Thông Số Theo Rank</h3>
+                <span id="accChartRankBadge" class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/40">LB - KC</span>
+              </div>
+              <div id="accRadarSvgHost" class="w-full flex justify-center"></div>
+              <div class="pt-2 border-t border-slate-800/90">
+                <div class="text-[10px] font-bold text-slate-400 mb-1">Chuỗi hạng gần nhất:</div>
+                <div id="accPlacementChips" class="flex flex-wrap gap-1"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ==================== MODAL 1: LỘ TRÌNH CẤP 4 → 9 ==================== -->
+  <div id="compModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hex-panel rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden border border-amber-500/45">
+      <div class="px-5 py-3.5 border-b border-slate-800 flex items-center justify-between gap-3 bg-[#081226]">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="modalTierBadge" class="text-xs font-black px-2 py-0.5 rounded"></span>
+            <h2 id="modalCompName" class="text-base sm:text-lg font-black text-[#f0e6d2]"></h2>
+            <span id="modalPlaystyle" class="text-[11px] font-bold px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35"></span>
+          </div>
+          <p id="modalGameplan" class="text-xs text-slate-400 mt-1"></p>
+        </div>
+        <button id="btnCloseModal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-slate-300 hover:text-rose-300 font-bold text-sm transition flex-shrink-0">✕</button>
+      </div>
+      <div id="modalStagesBody" class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: THÔNG SỐ TRANG BỊ ==================== -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hex-panel rounded-2xl w-full max-w-md overflow-hidden border border-amber-500/55 shadow-2xl">
+      <div class="p-4 bg-[#081226] border-b border-slate-800 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <img id="imImg" src="" alt="" class="w-14 h-14 rounded-xl border-2 border-amber-400 object-cover bg-slate-900 flex-shrink-0" />
+          <div>
+            <span id="imTypeBadge" class="text-[9.5px] font-black uppercase px-1.5 py-0.5 rounded"></span>
+            <h3 id="imName" class="text-base font-black text-[#f0e6d2] mt-1"></h3>
+            <div id="imEnName" class="text-[11px] text-slate-400"></div>
+          </div>
+        </div>
+        <button id="btnCloseItemModal" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-slate-300 font-bold text-xs">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="imRecipeBox" class="hidden">
+          <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Công Thức Ghép</div>
+          <div id="imRecipeRow" class="flex items-center gap-2"></div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-cyan-300 mb-1">Chỉ Số Cộng Thêm</div>
+          <div id="imStats" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-[10px] font-bold uppercase text-amber-400 mb-1">Nội Tại / Hiệu Ứng</div>
+          <p id="imDesc" class="text-xs text-slate-200 leading-relaxed bg-[#060e1f] p-2.5 rounded-lg border border-slate-800"></p>
+        </div>
+        <div id="imActions" class="pt-1 flex gap-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: CHỌN LÕI 2-1 TRỰC QUAN ==================== -->
+  <div id="augmentModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hex-panel rounded-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden border border-purple-500/50">
+      <div class="px-4 py-3 border-b border-slate-800 bg-[#081226] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-[#f0e6d2]">🔮 Chọn Lõi Công Nghệ Vòng 2-1</h2>
+          <p class="text-[11px] text-slate-400">Chọn Lõi giúp tự động lọc bài Meta &amp; gợi ý hướng chơi phù hợp.</p>
+        </div>
+        <button id="btnCloseAugmentModal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+      <div class="p-3 border-b border-slate-800 flex flex-wrap items-center gap-2 bg-[#071124]">
+        <input id="augmentSearchInput" type="text" placeholder="Tìm tên Lõi hoặc hiệu ứng..." class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-[#060e1f] border border-slate-700 text-xs text-slate-100 focus:border-purple-400 focus:outline-none" />
+        <div id="augmentModalTierFilter" class="flex items-center gap-1">
+          <button type="button" data-aug-tier="all" class="aug-tier-pill active">Tất cả</button>
+          <button type="button" data-aug-tier="silver" class="aug-tier-pill">Bạc</button>
+          <button type="button" data-aug-tier="gold" class="aug-tier-pill">Vàng</button>
+          <button type="button" data-aug-tier="prismatic" class="aug-tier-pill">Kim Cương</button>
+        </div>
+      </div>
+      <div id="augmentModalGrid" class="p-3.5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 4: CẬP NHẬT META (JSON) ==================== -->
+  <div id="metaJsonModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hex-panel rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-amber-500/50">
+      <div class="px-4 py-3 border-b border-slate-800 bg-[#081226] flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm sm:text-base font-black text-amber-300">📥 Cập Nhật Dữ Liệu Meta (JSON)</h2>
+          <p class="text-[11px] text-slate-400">Dán JSON hoặc chọn file <code>.json</code> để cập nhật bài Meta và lưu vào <code>localStorage</code>.</p>
+        </div>
+        <button id="btnCloseMetaJsonModal" type="button" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-slate-300 font-bold text-sm">✕</button>
+      </div>
+      <div class="p-4 space-y-3 overflow-y-auto">
+        <label for="metaJsonFileInput" id="metaJsonDropZone" class="meta-dropzone block rounded-xl p-3 text-center cursor-pointer">
+          <div class="text-xs font-bold text-cyan-300">📂 Chọn file JSON từ máy tính hoặc kéo thả vào đây</div>
+          <div class="text-[10.5px] text-slate-400 mt-0.5">Hỗ trợ mảng bài Meta hoặc object chứa <code>metaComps</code>, <code>patch</code>, <code>augments</code></div>
+          <input id="metaJsonFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="metaJsonTextarea" class="text-[11px] font-bold uppercase text-slate-300">Nội dung JSON</label>
+            <button id="btnExportMetaJson" type="button" class="text-[11px] font-bold text-amber-300 hover:text-amber-200 transition">📤 Xuất JSON hiện tại</button>
+          </div>
+          <textarea id="metaJsonTextarea" rows="8" placeholder='{"patch": "19.1c", "metaComps": [ ... ]}' class="w-full p-2.5 rounded-xl bg-[#060e1f] border border-slate-700 text-xs font-mono text-cyan-200 focus:border-amber-400 focus:outline-none"></textarea>
+        </div>
+
+        <div id="metaJsonStatus" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button id="btnResetMetaJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700 hover:text-rose-300 transition">
+            ↺ Khôi phục mặc định
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="btnCancelMetaJson" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Hủy</button>
+            <button id="btnApplyMetaJson" type="button" class="px-4 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">
+              ✅ Áp dụng Meta JSON
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 5: ĐIỀU KIỆN MỞ KHÓA TƯỚNG ==================== -->
+  <div id="unlockChampModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="hex-panel rounded-2xl w-full max-w-md overflow-hidden border border-amber-400/60 shadow-2xl">
+      <div class="p-4 bg-[#081226] border-b border-slate-800 flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="ulPortraitWrap" class="w-14 h-14 rounded-xl p-[2.5px] flex-shrink-0">
+            <img id="ulPortrait" src="" alt="" class="w-full h-full rounded-[9px] object-cover bg-slate-900" />
+          </div>
+          <div class="min-w-0">
+            <span class="inline-flex items-center gap-1 text-[9.5px] font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-400/50">🔒 Tướng Bị Khóa • Mùa 19</span>
+            <div class="flex items-center gap-2 mt-1">
+              <h3 id="ulName" class="text-base font-black text-[#f0e6d2] truncate"></h3>
+              <span id="ulCostBadge" class="text-[10px] font-black px-1.5 py-0.5 rounded"></span>
+            </div>
+            <div id="ulTraits" class="text-[11px] text-slate-400 truncate"></div>
+          </div>
+        </div>
+        <button id="btnCloseUnlockModal" type="button" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-rose-500/25 text-slate-300 font-bold text-xs flex-shrink-0">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <div class="rounded-xl bg-[#060e1f] border border-amber-500/40 p-3">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400 mb-1">🔓 Điều Kiện Mở Khóa Chi Tiết</div>
+          <p id="ulConditionText" class="text-xs text-slate-100 leading-relaxed"></p>
+        </div>
+        <div id="ulTrioHint" class="rounded-xl bg-[#060e1f] border border-cyan-500/30 p-2.5 text-[11px] text-cyan-200"></div>
+        <div class="flex items-center gap-2 pt-1">
+          <button id="btnUnlockPlaceChamp" type="button" class="flex-1 py-2 rounded-lg text-xs font-extrabold bg-amber-500 text-slate-950 hover:bg-amber-400 transition">+ Xếp lên sàn</button>
+          <button id="btnUnlockInspectChamp" type="button" class="px-3 py-2 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-500/40 hover:bg-cyan-500/30 transition">🔍 Soi BiS</button>
+          <button id="btnUnlockCloseBottom" type="button" class="px-3 py-2 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">Đóng</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Nhúng đúng thứ tự (không dùng type="module") -->
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
