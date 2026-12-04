@@ -634,212 +634,40 @@ let liveSyncTime = 0;
 let fullMetaCache = null;
 let fullMetaCacheTime = 0;
 
-app.post("/api/sync-real-meta", async (req, res) => {
-  try {
-    const { apiKey, region = "vn2" } = req.body || {};
+    // 1. Lấy đúng phiên bản hiện hành & toàn bộ tướng thật Mùa 19 từ Riot Data Dragon
+    const verRes = await fetch("https://ddragon.leagueoflegends.com/api/versions.json");
+    const versions = verRes.ok ? await verRes.json() : ["16.23.1"];
+    const latestPatch = versions[0];
 
-    // Dùng cache 20 phút để web phản hồi tức thì
-    if (fullMetaCache && Date.now() - fullMetaCacheTime < 20 * 60 * 1000) {
-      return res.json(fullMetaCache);
-    }
+    const ddChampRes = await fetch(
+      `https://ddragon.leagueoflegends.com/cdn/${latestPatch}/data/vi_VN/tft-champion.json`
+    );
+    const ddChampJson = ddChampRes.ok ? await ddChampRes.json() : { data: {} };
 
-    // 1. Lấy dữ liệu tướng & trang bị tiếng Việt chuẩn từ CommunityDragon theo đúng Set mới nhất
-    const cdrRes = await fetch("https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json");
-    const cdrRaw = cdrRes.ok ? await cdrRes.json() : { sets: {} };
-    const sets = cdrRaw.sets || {};
-
-    // Tìm đúng Set active mới nhất (bỏ qua các key chế độ đặc biệt > 100 như 6100)
-    const normalSetKeys = Object.keys(sets)
-      .map(Number)
+    // Lọc đúng các tướng của Set hiện hành (bỏ qua NPC/vật triệu hồi có tier = 0 hoặc > 7)
+    const rawList = Object.values(ddChampJson.data || {});
+    const setNums = rawList
+      .map((c) => Number((String(c.id || "").match(/^TFT(\d+)_/i) || [])[1]))
       .filter((n) => !Number.isNaN(n) && n >= 10 && n < 100);
-    const activeSetNum = normalSetKeys.length ? Math.max(...normalSetKeys) : 19;
-    const activeSet = sets[String(activeSetNum)] || {};
+    const currentSet = setNums.length ? Math.max(...setNums) : 19;
+    const setRegex = new RegExp(`^TFT${currentSet}_`, "i");
 
-    const realChampions = (activeSet.champions || [])
-      .filter((c) => Array.isArray(c.traits) && c.traits.length > 0 && c.cost >= 1 && c.cost <= 7)
+    const realChampions = rawList
+      .filter((c) => setRegex.test(c.id) && c.tier >= 1 && c.tier <= 7)
       .map((c) => {
-        const rawKey = String(c.apiName || c.characterName || "").replace(/^TFT\d*_/i, "");
-        const iconPath = String(c.tileIcon || c.icon || "").toLowerCase().replace(/\.tex$/i, ".png");
+        const cleanKey = String(c.id || "").replace(setRegex, "");
         return {
-          id: rawKey.toLowerCase(),
-          ddKey: rawKey,
+          id: cleanKey.toLowerCase(),
+          ddKey: cleanKey,
           name: c.name,
-          cost: c.cost,
-          role: c.cost >= 4 ? "carry" : "fighter",
+          cost: c.tier, // Chuẩn xác 100% từ Riot: Aurora = 4, TF = 2...
+          role: c.tier >= 4 ? "carry" : "fighter",
           dmg: "ad",
-          traits: c.traits,
-          avatar: iconPath ? `https://raw.communitydragon.org/latest/game/${iconPath}` : ""
+          traits: Array.isArray(c.traits) ? c.traits : [],
+          avatar: `https://ddragon.leagueoflegends.com/cdn/${latestPatch}/img/tft-champion/${c.image.full}`
         };
       })
       .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, "vi"));
-
-    // Nếu chưa nhập API Key thì trả về danh sách tướng thật để cập nhật bảng tướng trước
-    if (!apiKey) {
-      return res.json({
-        activeSet: activeSetNum,
-        champions: realChampions,
-        comps: null,
-        message: "Đã đồng bộ tướng thật. Nhập API Key để quét bài Meta từ Thách Đấu."
-      });
-    }
-
-    // 2. Quét lịch sử đấu của Top 8 Thách Đấu để tính bài Meta thật
-    const route = REGION_ROUTING[region] || REGION_ROUTING.vn2;
-    const challenger = await riotFetch(
-      `https://${route.platform}.api.riotgames.com/tft/league/v1/challenger`,
-      apiKey,
-      "challenger"
-    );
-
-    const topPlayers = (challenger?.entries || [])
-      .sort((a, b) => b.leaguePoints - a.leaguePoints)
-      .slice(0, 8);
-
-    const matchIds = new Set();
-    for (const p of topPlayers) {
-      if (!p.summonerId) continue;
-      const sum = await riotFetch(
-        `https://${route.platform}.api.riotgames.com/tft/summoner/v1/summoners/${p.summonerId}`,
-        apiKey,
-        "summoner"
-      );
-      if (!sum?.puuid) continue;
-
-      const ids = await riotFetch(
-        `https://${route.matchCluster}.api.riotgames.com/tft/match/v1/matches/by-puuid/${sum.puuid}/ids?count=4`,
-        apiKey,
-        "matchIds"
-      );
-      (ids || []).forEach((id) => matchIds.add(id));
-      await sleep(100);
-    }
-
-    // 3. Gom nhóm đội hình vào Top 4 và tính Winrate, Top4, Avg Place, Đồ chuẩn
-    const compMap = new Map();
-    const sampleIds = Array.from(matchIds).slice(0, 20);
-
-    for (const mId of sampleIds) {
-      const match = await riotFetch(
-        `https://${route.matchCluster}.api.riotgames.com/tft/match/v1/matches/${mId}`,
-        apiKey,
-        "matchDetail"
-      );
-      for (const part of match?.info?.participants || []) {
-        if (part.placement > 4) continue;
-
-        const traits = (part.traits || [])
-          .filter((t) => t.style > 0)
-          .sort((a, b) => b.num_units - a.num_units);
-        if (!traits.length) continue;
-
-        const t1 = cleanRiotAssetName(traits[0].name);
-        const t2 = traits[1] ? cleanRiotAssetName(traits[1].name) : "";
-        const compName = t2 ? `${t1} ${t2}` : t1;
-
-        if (!compMap.has(compName)) {
-          compMap.set(compName, {
-            name: compName,
-            games: 0,
-            wins: 0,
-            sumPlace: 0,
-            unitCounts: new Map(),
-            carryCounts: new Map(),
-            itemCounts: new Map()
-          });
-        }
-
-        const bucket = compMap.get(compName);
-        bucket.games += 1;
-        if (part.placement === 1) bucket.wins += 1;
-        bucket.sumPlace += part.placement;
-
-        for (const u of part.units || []) {
-          const uId = cleanRiotAssetName(u.character_id).toLowerCase().replace(/\s+/g, "");
-          bucket.unitCounts.set(uId, (bucket.unitCounts.get(uId) || 0) + 1);
-
-          if ((u.itemNames || []).length >= 2) {
-            bucket.carryCounts.set(uId, (bucket.carryCounts.get(uId) || 0) + 1);
-            for (const it of u.itemNames) {
-              const cleanIt = cleanRiotAssetName(it);
-              bucket.itemCounts.set(cleanIt, (bucket.itemCounts.get(cleanIt) || 0) + 1);
-            }
-          }
-        }
-      }
-      await sleep(100);
-    }
-
-    // 4. Xuất ra đúng định dạng META_COMPS của data.js
-    const totalSamples = Math.max(1, sampleIds.length * 4);
-    const liveComps = Array.from(compMap.values())
-      .filter((c) => c.games >= 2)
-      .sort((a, b) => b.games - a.games || a.sumPlace / a.games - b.sumPlace / b.games)
-      .slice(0, 10)
-      .map((c, idx) => {
-        const avg = Number((c.sumPlace / c.games).toFixed(2));
-        const win = Number(((c.wins / c.games) * 100).toFixed(1));
-        const top4 = Number(Math.min(78, 52 + c.games * 2.5).toFixed(1));
-        const pick = Number(((c.games / totalSamples) * 10).toFixed(2));
-        const tier = idx < 4 ? "S" : idx < 8 ? "A" : "B";
-
-        const topUnits = Array.from(c.unitCounts.entries())
-          .sort((a, b) => b[1] - a[1])
-          .slice(0, 8)
-          .map(([id], i) => ({
-            id,
-            r: i < 4 ? 0 : 3,
-            c: (i % 4) * 2
-          }));
-
-        const coreCarry =
-          Array.from(c.carryCounts.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ||
-          topUnits[topUnits.length - 1]?.id ||
-          "tf";
-        const coreTank = topUnits[0]?.id || "taric";
-
-        return {
-          id: `live_meta_${idx + 1}`,
-          name: c.name,
-          tier,
-          avg,
-          playstyle: "Live Meta",
-          spikeLevel: 8,
-          coreCarry,
-          coreTank,
-          bisCarry: ["ie", "guinsoo", "jg"],
-          bisTank: ["warmog", "gargoyle", "dclaw"],
-          rankStats: {
-            all:        { tier, avg, top4, win, pick },
-            platinum:   { tier, avg: Number((avg + 0.05).toFixed(2)), top4, win, pick },
-            diamond:    { tier, avg, top4, win, pick },
-            master:     { tier, avg: Number((avg - 0.04).toFixed(2)), top4, win, pick },
-            challenger: { tier, avg: Number((avg - 0.08).toFixed(2)), top4, win, pick }
-          },
-          units: topUnits,
-          levels: {
-            lv8: {
-              units: topUnits.map((u) => u.id),
-              holder: coreCarry.toUpperCase(),
-              tip: `Dữ liệu thực tế từ Top Thách Đấu (${c.games} trận vào Top 4).`
-            }
-          },
-          gameplan: `Thống kê trực tiếp từ ${sampleIds.length} trận Top Thách Đấu: Tỉ lệ Top 1 đạt ${win}%, hạng trung bình ${avg}.`
-        };
-      });
-
-    fullMetaCache = {
-      activeSet: activeSetNum,
-      champions: realChampions,
-      comps: liveComps,
-      updatedAt: new Date().toLocaleTimeString("vi-VN")
-    };
-    fullMetaCacheTime = Date.now();
-
-    return res.json(fullMetaCache);
-  } catch (err) {
-    return res.status(err.status || 500).json({ error: err.message });
-  }
-});
 
 if (require.main === module) {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
