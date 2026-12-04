@@ -2937,3 +2937,37 @@ async function syncPatchFromDataDragon() {
 window.addEventListener("DOMContentLoaded", () => {
   syncPatchFromDataDragon();
 });
+/* =====================================================================
+   ĐỒNG BỘ ĐỘI HÌNH META TỪ TOP THÁCH ĐẤU VÀO GIAO DIỆN
+===================================================================== */
+async function syncLiveMetaFromChallenger() {
+  const savedKey = localStorage.getItem("TFT19_RIOT_API_KEY_V1") || document.querySelector("#api-key-input")?.value?.trim();
+  if (!savedKey) return; // Chưa có API Key thì giữ nguyên meta mặc định
+
+  try {
+    const res = await fetch("/api/live-meta", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ apiKey: savedKey, region: "vn2" })
+    });
+    if (!res.ok) return;
+
+    const data = await res.json();
+    if (!Array.isArray(data.comps) || data.comps.length === 0) return;
+
+    // Ghi đè danh sách META_COMPS hiện tại bằng dữ liệu thật vừa quét
+    if (typeof META_COMPS !== "undefined" && Array.isArray(META_COMPS)) {
+      META_COMPS.length = 0;
+      META_COMPS.push(...data.comps);
+      if (typeof renderMetaComps === "function") renderMetaComps();
+    }
+
+    console.log(`[TFT MIND] Đã cập nhật ${data.comps.length} bài Meta thật từ ${data.sampleMatches} trận Thách Đấu.`);
+  } catch (err) {
+    console.warn("[TFT MIND] Không quét được Meta thật:", err.message);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  setTimeout(syncLiveMetaFromChallenger, 1500);
+});
