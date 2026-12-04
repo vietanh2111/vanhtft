@@ -2893,6 +2893,52 @@
   restoreExtraChampsOnBoot();
   setInterval(injectButton, 700);
 })();
+/* =====================================================================
+   TỰ ĐỘNG ĐỒNG BỘ DANH SÁCH TƯỚNG MỚI NHẤT KHI MỞ WEB
+===================================================================== */
+async function syncLiveChampionsFromRiot() {
+  try {
+    const res = await fetch("/api/tft-static");
+    if (!res.ok) return;
+    const data = await res.json();
+    if (!Array.isArray(data.champions) || data.champions.length === 0) return;
+
+    // Giữ lại gợi ý đồ chuẩn (items) & trạng thái mở khóa (unlock) từ data.js nếu trùng tên
+    const oldMap = new Map(
+      (typeof CHAMPIONS !== "undefined" ? CHAMPIONS : []).map((c) => [
+        c.name.toLowerCase().trim(),
+        c
+      ])
+    );
+
+    const merged = data.champions.map((liveChamp) => {
+      const old = oldMap.get(liveChamp.name.toLowerCase().trim());
+      return {
+        ...liveChamp,
+        role: old?.role || liveChamp.role,
+        items: old?.items?.length ? old.items : ["Vô Cực Kiếm", "Găng Bảo Thạch", "Giáp Máu Warmog"],
+        locked: old?.locked || false,
+        unlockCondition: old?.unlockCondition || ""
+      };
+    });
+
+    if (typeof CHAMPIONS !== "undefined") {
+      CHAMPIONS.length = 0;
+      CHAMPIONS.push(...merged);
+    }
+
+    // Gọi lại hàm render tướng/bộ lọc hiện có của giao diện
+    if (typeof renderChampionList === "function") renderChampionList();
+    if (typeof renderTraitFilters === "function") renderTraitFilters();
+    console.log(`[TFT MIND] Đã đồng bộ ${merged.length} tướng (${data.setName}) từ máy chủ Riot.`);
+  } catch (err) {
+    console.warn("[TFT MIND] Dùng dữ liệu dự phòng từ data.js:", err.message);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  syncLiveChampionsFromRiot();
+});
 
 
 

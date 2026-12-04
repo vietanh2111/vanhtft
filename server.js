@@ -622,6 +622,72 @@ app.post("/api/meta-update", async (req, res) => {
     return res.status(err.status || 500).json({ error: err.message || "Lỗi cập nhật Meta tự động." });
   }
 });
+/* =====================================================================
+   API TỰ ĐỘNG ĐỒNG BỘ DỮ LIỆU TƯỚNG TIẾNG VIỆT TỪ RIOT (COMMUNITYDRAGON)
+===================================================================== */
+let cachedStaticData = null;
+let cachedAt = 0;
+
+app.get("/api/tft-static", async (req, res) => {
+  try {
+    // Lưu cache trên server 6 tiếng để web tải siêu nhanh
+    if (cachedStaticData && Date.now() - cachedAt < 6 * 60 * 60 * 1000) {
+      return res.json(cachedStaticData);
+    }
+
+    const cdrRes = await fetch("https://raw.communitydragon.org/latest/cdragon/tft/vi_vn.json");
+    if (!cdrRes.ok) {
+      throw new Error(`HTTP ${cdrRes.status}`);
+    }
+
+    const raw = await cdrRes.json();
+    const sets = raw.sets || {};
+    // Lấy mùa mới nhất (ví dụ Set 19)
+    const setKeys = Object.keys(sets).map(Number).filter((n) => !Number.isNaN(n));
+    const latestSetNum = Math.max(...setKeys);
+    const latestSet = sets[String(latestSetNum)] || {};
+
+    const champions = (latestSet.champions || [])
+      .filter((c) => c.traits && c.traits.length > 0 && c.cost >= 1 && c.cost <= 7)
+      .map((c) => {
+        const cleanId = String(c.apiName || c.characterName || "")
+          .replace(/^TFT\d*_/i, "")
+          .toLowerCase();
+        const iconPath = String(c.tileIcon || c.icon || "")
+          .toLowerCase()
+          .replace(/\.tex$/i, ".png");
+
+        return {
+          id: cleanId,
+          name: c.name,
+          cost: c.cost,
+          traits: c.traits,
+          key: String(c.apiName || "").replace(/^TFT\d*_/i, ""),
+          avatar: iconPath
+            ? `https://raw.communitydragon.org/latest/game/${iconPath}`
+            : "",
+          role: "Linh hoạt",
+          items: []
+        };
+      })
+      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, "vi"));
+
+    cachedStaticData = {
+      set: latestSetNum,
+      setName: latestSet.name || `Mùa ${latestSetNum}`,
+      total: champions.length,
+      champions
+    };
+    cachedAt = Date.now();
+
+    return res.json(cachedStaticData);
+  } catch (err) {
+    return res.status(502).json({
+      error: "Không tải được dữ liệu CommunityDragon",
+      detail: err.message
+    });
+  }
+});
 
 if (require.main === module) {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
