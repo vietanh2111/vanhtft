@@ -622,6 +622,98 @@ app.post("/api/meta-update", async (req, res) => {
     return res.status(err.status || 500).json({ error: err.message || "Lỗi cập nhật Meta tự động." });
   }
 });
+/* =====================================================================
+   API ĐỒNG BỘ PHIÊN BẢN & DỮ LIỆU CHUẨN MỚI NHẤT TỪ RIOT DATA DRAGON
+===================================================================== */
+let liveSyncCache = null;
+let liveSyncTime = 0;
+
+app.get("/api/live-sync", async (req, res) => {
+  try {
+    // Lưu cache 4 tiếng để mở web siêu nhanh
+    if (liveSyncCache && Date.now() - liveSyncTime < 4 * 60 * 60 * 1000) {
+      return res.json(liveSyncCache);
+    }
+
+    // Bước 1: Lấy đúng số hiệu bản vá mới nhất (ví dụ: 16.24.1 / 19.1)
+    const verRes = await fetch("https://ddragon.leagueoflegends.com/api/versions.json");
+    if (!verRes.ok) throw new Error("Không lấy được danh sách phiên bản Riot");
+    const versions = await verRes.json();
+    const latestVersion = versions[0];
+
+    // Bước 2: Tải đồng thời 4 file JSON tiếng Việt chính thức của bản vá đó
+    const baseUrl = `https://ddragon.leagueoflegends.com/cdn/${latestVersion}/data/vi_VN`;
+    const [champRes, itemRes, traitRes, augRes] = await Promise.all([
+      fetch(`${baseUrl}/tft-champion.json`),
+      fetch(`${baseUrl}/tft-item.json`),
+      fetch(`${baseUrl}/tft-trait.json`),
+      fetch(`${baseUrl}/tft-augments.json`)
+    ]);
+
+    const [champJson, itemJson, traitJson, augJson] = await Promise.all([
+      champRes.ok ? champRes.json() : { data: {} },
+      itemRes.ok ? itemRes.json() : { data: {} },
+      traitRes.ok ? traitRes.json() : { data: {} },
+      augRes.ok ? augRes.json() : { data: {} }
+    ]);
+
+    // Bước 3: Lọc chuẩn các tướng của mùa hiện hành (chỉ lấy key chứa TFT19_ hoặc mùa lớn nhất đang active)
+    const allChamps = Object.values(champJson.data || {});
+    const setPrefixes = allChamps
+      .map((c) => (String(c.id || "").match(/^TFT(\d+)_/i) || [])[1])
+      .filter(Boolean)
+      .map(Number);
+    const activeSet = setPrefixes.length ? Math.max(...setPrefixes) : 19;
+    const prefixRegex = new RegExp(`^TFT${activeSet}_`, "i");
+
+    const champions = allChamps
+      .filter((c) => prefixRegex.test(c.id) && c.tier >= 1 && c.tier <= 7)
+      .map((c) => ({
+        id: c.id.replace(prefixRegex, "").toLowerCase(),
+        name: c.name,
+        cost: c.tier,
+        image: `https://ddragon.leagueoflegends.com/cdn/${latestVersion}/img/tft-champion/${c.image.full}`
+      }))
+      .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name, "vi"));
+
+    // Lọc trang bị chuẩn của mùa hiện hành
+    const items = Object.values(itemJson.data || {})
+      .filter((it) => prefixRegex.test(it.id) || /^TFT_Item_/i.test(it.id))
+      .map((it) => ({
+        id: it.id,
+        name: it.name,
+        image: `https://ddragon.leagueoflegends.com/cdn/${latestVersion}/img/tft-item/${it.image.full}`
+      }));
+
+    // Lọc Lõi Công Nghệ chuẩn của mùa hiện hành
+    const augments = Object.values(augJson.data || {})
+      .filter((aug) => prefixRegex.test(aug.id))
+      .map((aug) => ({
+        id: aug.id,
+        name: aug.name,
+        image: `https://ddragon.leagueoflegends.com/cdn/${latestVersion}/img/tft-augment/${aug.image.full}`
+      }));
+
+    liveSyncCache = {
+      patch: latestVersion,
+      activeSet,
+      updatedAt: new Date().toISOString(),
+      totalChampions: champions.length,
+      champions,
+      items,
+      augments
+    };
+    liveSyncTime = Date.now();
+
+    return res.json(liveSyncCache);
+  } catch (err) {
+    return res.status(502).json({
+      error: "Lỗi đồng bộ dữ liệu Data Dragon",
+      detail: err.message
+    });
+  }
+});
+
 if (require.main === module) {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }

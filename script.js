@@ -2893,3 +2893,47 @@
   restoreExtraChampsOnBoot();
   setInterval(injectButton, 700);
 })();
+/* =====================================================================
+   ĐỒNG BỘ TỰ ĐỘNG BẢN VÁ & ẢNH/TÊN CHUẨN TỪ DATA DRAGON
+===================================================================== */
+async function syncPatchFromDataDragon() {
+  try {
+    const res = await fetch("/api/live-sync");
+    if (!res.ok) return;
+    const live = await res.json();
+    if (!live || !Array.isArray(live.champions)) return;
+
+    // Cập nhật thông tin phiên bản bản vá lên thanh tiêu đề nếu có
+    const patchBadge = document.querySelector(".patch-badge, #patch-version");
+    if (patchBadge && live.patch) {
+      patchBadge.textContent = `Patch ${live.patch} (Mùa ${live.activeSet})`;
+    }
+
+    // Đối chiếu theo ID/Tên để chuẩn hóa tên Việt hóa và link ảnh CDN sắc nét nhất
+    const liveMap = new Map(
+      live.champions.map((c) => [c.id.toLowerCase().trim(), c])
+    );
+
+    if (typeof CHAMPIONS !== "undefined" && Array.isArray(CHAMPIONS)) {
+      CHAMPIONS.forEach((champ) => {
+        const key = String(champ.id || champ.key || "").toLowerCase().trim();
+        const matched = liveMap.get(key);
+        if (matched) {
+          champ.name = matched.name;
+          champ.cost = matched.cost;
+          champ.avatar = matched.image;
+        }
+      });
+
+      if (typeof renderChampionList === "function") renderChampionList();
+    }
+
+    console.log(`[TFT MIND] Đã đồng bộ chuẩn Patch ${live.patch} - Mùa ${live.activeSet}`);
+  } catch (err) {
+    console.warn("[TFT MIND] Giữ nguyên dữ liệu offline data.js:", err.message);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  syncPatchFromDataDragon();
+});
