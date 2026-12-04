@@ -2894,58 +2894,16 @@
   setInterval(injectButton, 700);
 })();
 /* =====================================================================
-   ĐỒNG BỘ TỰ ĐỘNG BẢN VÁ & ẢNH/TÊN CHUẨN TỪ DATA DRAGON
+   ĐỒNG BỘ TƯỚNG THẬT (TF 2V...) & 10 BÀI META THẬT VÀO GIAO DIỆN
 ===================================================================== */
-async function syncPatchFromDataDragon() {
-  try {
-    const res = await fetch("/api/live-sync");
-    if (!res.ok) return;
-    const live = await res.json();
-    if (!live || !Array.isArray(live.champions)) return;
-
-    // Cập nhật thông tin phiên bản bản vá lên thanh tiêu đề nếu có
-    const patchBadge = document.querySelector(".patch-badge, #patch-version");
-    if (patchBadge && live.patch) {
-      patchBadge.textContent = `Patch ${live.patch} (Mùa ${live.activeSet})`;
-    }
-
-    // Đối chiếu theo ID/Tên để chuẩn hóa tên Việt hóa và link ảnh CDN sắc nét nhất
-    const liveMap = new Map(
-      live.champions.map((c) => [c.id.toLowerCase().trim(), c])
-    );
-
-    if (typeof CHAMPIONS !== "undefined" && Array.isArray(CHAMPIONS)) {
-      CHAMPIONS.forEach((champ) => {
-        const key = String(champ.id || champ.key || "").toLowerCase().trim();
-        const matched = liveMap.get(key);
-        if (matched) {
-          champ.name = matched.name;
-          champ.cost = matched.cost;
-          champ.avatar = matched.image;
-        }
-      });
-
-      if (typeof renderChampionList === "function") renderChampionList();
-    }
-
-    console.log(`[TFT MIND] Đã đồng bộ chuẩn Patch ${live.patch} - Mùa ${live.activeSet}`);
-  } catch (err) {
-    console.warn("[TFT MIND] Giữ nguyên dữ liệu offline data.js:", err.message);
-  }
-}
-
-window.addEventListener("DOMContentLoaded", () => {
-  syncPatchFromDataDragon();
-});
-/* =====================================================================
-   ĐỒNG BỘ ĐỘI HÌNH META TỪ TOP THÁCH ĐẤU VÀO GIAO DIỆN
-===================================================================== */
-async function syncLiveMetaFromChallenger() {
-  const savedKey = localStorage.getItem("TFT19_RIOT_API_KEY_V1") || document.querySelector("#api-key-input")?.value?.trim();
-  if (!savedKey) return; // Chưa có API Key thì giữ nguyên meta mặc định
+async function syncRealMetaAndChampions() {
+  const savedKey =
+    localStorage.getItem("TFT19_RIOT_API_KEY_V1") ||
+    document.querySelector("input[type='password'], #riotApiKey, #api-key-input")?.value?.trim() ||
+    "";
 
   try {
-    const res = await fetch("/api/live-meta", {
+    const res = await fetch("/api/sync-real-meta", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ apiKey: savedKey, region: "vn2" })
@@ -2953,21 +2911,41 @@ async function syncLiveMetaFromChallenger() {
     if (!res.ok) return;
 
     const data = await res.json();
-    if (!Array.isArray(data.comps) || data.comps.length === 0) return;
 
-    // Ghi đè danh sách META_COMPS hiện tại bằng dữ liệu thật vừa quét
-    if (typeof META_COMPS !== "undefined" && Array.isArray(META_COMPS)) {
+    // 1. Cập nhật danh sách tướng thật (khớp đúng TF 2 vàng và toàn bộ tướng bản hiện tại)
+    if (Array.isArray(data.champions) && data.champions.length > 0 && typeof CHAMPIONS !== "undefined") {
+      CHAMPIONS.length = 0;
+      CHAMPIONS.push(...data.champions);
+    }
+
+    // 2. Cập nhật 10 bài Meta thật từ Top Thách Đấu
+    if (Array.isArray(data.comps) && data.comps.length > 0 && typeof META_COMPS !== "undefined") {
       META_COMPS.length = 0;
       META_COMPS.push(...data.comps);
+      if (typeof DEFAULT_META_COMPS_SNAPSHOT !== "undefined") {
+        DEFAULT_META_COMPS_SNAPSHOT.length = 0;
+        DEFAULT_META_COMPS_SNAPSHOT.push(...JSON.parse(JSON.stringify(data.comps)));
+      }
+    }
+
+    // 3. Vẽ lại toàn bộ giao diện (Tướng, Bộ lọc Tộc/Hệ, Danh sách Meta)
+    if (typeof initApp === "function") {
+      initApp();
+    } else {
+      if (typeof renderChampions === "function") renderChampions();
+      if (typeof renderChampionList === "function") renderChampionList();
+      if (typeof renderMeta === "function") renderMeta();
       if (typeof renderMetaComps === "function") renderMetaComps();
     }
 
-    console.log(`[TFT MIND] Đã cập nhật ${data.comps.length} bài Meta thật từ ${data.sampleMatches} trận Thách Đấu.`);
+    console.log(
+      `[TFT MIND] Đã nạp ${data.champions?.length || 0} tướng thật & ${data.comps?.length || 0} bài Meta thật.`
+    );
   } catch (err) {
-    console.warn("[TFT MIND] Không quét được Meta thật:", err.message);
+    console.warn("[TFT MIND] Lỗi đồng bộ Meta thật:", err.message);
   }
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-  setTimeout(syncLiveMetaFromChallenger, 1500);
+  setTimeout(syncRealMetaAndChampions, 800);
 });
